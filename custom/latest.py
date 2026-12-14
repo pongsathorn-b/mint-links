@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the channel's newest video (public YouTube RSS feed, no key) and make the banner picture custom/yt.jpg from its thumbnail.
+"""Find the channel's newest long-form video (Shorts skipped) (public YouTube RSS feed, no key) and make the banner picture custom/yt.jpg from its thumbnail.
 
 Writes custom/latest.json {id, title, url, published}. A vertical Short is set on a blurred copy of itself so the 16:9 banner has
 no black bars. Exits 0 without changing anything when the feed or thumbnail cannot be fetched (the old banner stays).
@@ -8,6 +8,7 @@ Run by .github/workflows/keep-custom.yml every few hours, before custom/inject.p
 import io
 import json
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -22,6 +23,21 @@ UA = {"User-Agent": "mint-links-banner/1.0"}
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
         return r.read()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def is_short(vid):
+    """youtube.com/shorts/<id> answers 200 for a Short and redirects to /watch for a normal (long-form) video."""
+    op = urllib.request.build_opener(_NoRedirect)
+    try:
+        r = op.open(urllib.request.Request(f"https://www.youtube.com/shorts/{vid}", headers=UA, method="HEAD"), timeout=20)
+        return r.status == 200
+    except urllib.error.HTTPError as e:
+        return not (300 <= e.code < 400)
 
 
 def content_box(im):
@@ -60,7 +76,16 @@ def main():
     feed = sys.argv[1] if len(sys.argv) > 1 else f"https://www.youtube.com/feeds/videos.xml?channel_id={cfg['channel_id']}"
     try:
         root = ET.fromstring(get(feed) if feed.startswith("http") else Path(feed).read_bytes())
-        e = root.find("a:entry", NS)
+        e = None
+        for cand in root.findall("a:entry", NS)[:15]:              # newest first; skip Shorts: the banner shows long-form
+            cid = cand.find("yt:videoId", NS).text
+            if "/shorts/" in cand.find("a:link", NS).get("href", "") or is_short(cid):
+                continue
+            e = cand
+            break
+        if e is None:
+            print("no long-form video in the feed, banner unchanged")
+            return
         vid = e.find("yt:videoId", NS).text
         title = e.find("a:title", NS).text
         pub = e.find("a:published", NS).text
