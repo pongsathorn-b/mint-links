@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CSS_LINK = '<link rel="stylesheet" href="custom/custom.css?v=2">'
+CSS_LINK = '<link rel="stylesheet" href="custom/custom.css?v=4">'
 START, END = "<!--custom:start-->", "<!--custom:end-->"   # two such pairs: banner above the social row, picks below it
 
 
@@ -45,8 +45,8 @@ def main(path):
                     f'<span class="rp">{price}</span></a>')
     y = cfg["youtube"]
     top = [START,
-             f'<a class="yt" href="{html.escape(y["url"])}" target="_blank" rel="noopener"><span class="ytp">▶</span><span class="ytt"><b>{html.escape(y["title"])}</b>'
-             f'<small>{html.escape(y["sub"])}</small></span><span class="yts">{html.escape(y["button"])}</span></a>', END]
+             f'<a class="yt" href="{html.escape(y["url"])}" target="_blank" rel="noopener"><span class="ytimg"><img src="custom/yt.jpg" alt="Gorgai on YouTube"><span class="ytplay">▶</span></span>'
+             f'<span class="ytbar"><span class="ytt"><b>{html.escape(y["title"])}</b><small>{html.escape(y["sub"])}</small></span><span class="yts">{html.escape(y["button"])}</span></span></a>', END]
     below = []
     if rows:
         below = [START, f'<section class="rec"><div class="rech"><img class="dj" src="custom/dj.jpg" alt="DJ Gorgai"><div><h2>{html.escape(cfg["picks_title"])}</h2>'
