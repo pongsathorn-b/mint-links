@@ -28,6 +28,11 @@ def main(path):
     s = re.sub(r'<section class="rec">.*?</section>\n?', "", s, flags=re.S)
     # 2. the generator's own YouTube button goes: the banner replaces it
     s = re.sub(r'(<div class="soc">.*?)<a href="https://(?:www\.)?youtube\.com/[^"]*"[^>]*>YouTube</a>(.*?</div>)', r"\1\2", s, count=1, flags=re.S)
+    # 2b. header text (the generator writes its own <h1> and first <p class="s">)
+    hd = cfg.get("header")
+    if hd:
+        s = re.sub(r"<h1>.*?</h1>", "<h1>" + html.escape(hd["title"]) + "</h1>", s, count=1, flags=re.S)
+        s = re.sub(r'(</h1>)<p class="s">.*?</p>', r'\1<p class="s">' + html.escape(hd["sub"]).replace("\\", "") + "</p>", s, count=1, flags=re.S)
     # 3. picks: picture and price from the generated catalog
     cards = {}
     for m in re.finditer(r'<a class="card[^"]*" href="([^"]+)"[^>]*>\s*<img src="([^"]+)".*?class="p">([^<]*)<', s, re.S):
