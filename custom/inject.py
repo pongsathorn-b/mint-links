@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CSS_LINK = '<link rel="stylesheet" href="custom/custom.css?v=1">'
+CSS_LINK = '<link rel="stylesheet" href="custom/custom.css?v=2">'
 START, END = "<!--custom:start-->", "<!--custom:end-->"   # two such pairs: banner above the social row, picks below it
 
 
@@ -38,15 +38,19 @@ def main(path):
             print("skip (not in catalog):", p["link"])
             continue
         img, price = cards[p["link"]]
-        rows.append(f'<a class="rc" href="{html.escape(p["link"])}" rel="nofollow sponsored" target="_blank"><img src="{img}" alt="" loading="lazy">'
-                    f'<b>{html.escape(p["title"])}</b><span class="p">{price}</span><span class="go">ดูใน Shopee ›</span></a>')
+        num = re.sub(r"[^0-9.]", "", price)
+        price = f"฿{int(float(num)):,}" if num else price
+        rows.append(f'<a class="rc" href="{html.escape(p["link"])}" rel="nofollow sponsored" target="_blank"><span class="ri"><img src="{img}" alt="" loading="lazy"></span>'
+                    f'<span class="rt">{html.escape(p.get("tag", ""))}</span><b>{html.escape(p["title"])}</b><span class="rn">{html.escape(p.get("note", ""))}</span>'
+                    f'<span class="rp">{price}</span></a>')
     y = cfg["youtube"]
     top = [START,
              f'<a class="yt" href="{html.escape(y["url"])}" target="_blank" rel="noopener"><span class="ytp">▶</span><span class="ytt"><b>{html.escape(y["title"])}</b>'
              f'<small>{html.escape(y["sub"])}</small></span><span class="yts">{html.escape(y["button"])}</span></a>', END]
     below = []
     if rows:
-        below = [START, f'<section class="rec"><div class="rech"><h2>{html.escape(cfg["picks_title"])}</h2><small>ปัดดู ›</small></div><div class="rs">' + "\n".join(rows) + "</div></section>", END]
+        below = [START, f'<section class="rec"><div class="rech"><img class="dj" src="custom/dj.jpg" alt="DJ Gorgai"><div><h2>{html.escape(cfg["picks_title"])}</h2>'
+                 f'<small>{html.escape(cfg.get("picks_sub", ""))}</small></div><span class="sw">ปัดดู ›</span></div><div class="rs">' + "\n".join(rows) + "</div></section>", END]
     if s.count('<div class="soc">') != 1 or s.count("</head>") != 1:
         raise SystemExit("index.html layout changed: <div class=\"soc\"> or </head> not found once; nothing written")
     i = s.index('<div class="soc">')
