@@ -1,0 +1,27 @@
+# The "update links" generator rewrites index.html. This puts the YouTube banner and the DJ Gorgai picks back
+# (custom/inject.py, content in custom/picks.json) after every push that touches index.html or custom/.
+name: keep custom blocks
+on:
+  push:
+    branches: [main]
+    paths: [index.html, "custom/**", .github/workflows/keep-custom.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: keep-custom
+  cancel-in-progress: false
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 custom/inject.py index.html
+      - name: commit if changed
+        run: |
+          if git diff --quiet; then echo "already has the custom blocks"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "keep custom blocks (YouTube banner, DJ Gorgai picks)"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1
