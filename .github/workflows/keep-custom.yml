@@ -1,10 +1,13 @@
-# The "update links" generator rewrites index.html. This puts the YouTube banner and the DJ Gorgai picks back
-# (custom/inject.py, content in custom/picks.json) after every push that touches index.html or custom/.
+# The "update links" generator rewrites index.html. This puts the header, the YouTube banner and the DJ Gorgai picks back
+# (custom/inject.py, content in custom/picks.json) after every push that touches index.html or custom/, and every 3 hours
+# refreshes the banner to the channel's newest video (custom/latest.py, public RSS feed).
 name: keep custom blocks
 on:
   push:
     branches: [main]
     paths: [index.html, "custom/**", .github/workflows/keep-custom.yml]
+  schedule:
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,12 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - run: python3 custom/latest.py
       - run: python3 custom/inject.py index.html
       - name: commit if changed
         run: |
-          if git diff --quiet; then echo "already has the custom blocks"; exit 0; fi
+          git add -A index.html custom
+          if git diff --cached --quiet; then echo "nothing to change"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "keep custom blocks (YouTube banner, DJ Gorgai picks)"
+          git commit -m "keep custom blocks / latest YouTube clip in banner"
           for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
           exit 1

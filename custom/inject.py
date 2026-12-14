@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CSS_LINK = '<link rel="stylesheet" href="custom/custom.css?v=4">'
+CSS_LINK = '<link rel="stylesheet" href="custom/custom.css?v=5">'
 START, END = "<!--custom:start-->", "<!--custom:end-->"   # two such pairs: banner above the social row, picks below it
 
 
@@ -49,9 +49,16 @@ def main(path):
                     f'<span class="rt">{html.escape(p.get("tag", ""))}</span><b>{html.escape(p["title"])}</b><span class="rn">{html.escape(p.get("note", ""))}</span>'
                     f'<span class="rp">{price}</span></a>')
     y = cfg["youtube"]
+    lf = ROOT / "custom" / "latest.json"
+    lt = json.loads(lf.read_text(encoding="utf-8")) if lf.exists() else None
+    vurl = lt["url"] if lt else y["url"]
+    ver = lt["id"] if lt else "0"
+    cap = (f'<span class="ytnew">▶ คลิปล่าสุด</span><span class="ytcap">{html.escape(lt["title"])}</span>' if lt else "")
+    chan = y["url"].rstrip("/") + "?sub_confirmation=1"
     top = [START,
-             f'<a class="yt" href="{html.escape(y["url"])}" target="_blank" rel="noopener"><span class="ytimg"><img src="custom/yt.jpg" alt="Gorgai on YouTube"><span class="ytplay">▶</span></span>'
-             f'<span class="ytbar"><span class="ytt"><b>{html.escape(y["title"])}</b><small>{html.escape(y["sub"])}</small></span><span class="yts">{html.escape(y["button"])}</span></span></a>', END]
+           f'<div class="yt"><a class="ytimg" href="{html.escape(vurl)}" target="_blank" rel="noopener"><img src="custom/yt.jpg?v={ver}" alt="คลิปล่าสุดบน YouTube">{cap}<span class="ytplay">▶</span></a>'
+           f'<a class="ytbar" href="{html.escape(chan)}" target="_blank" rel="noopener"><span class="ytt"><b>{html.escape(y["title"])}</b><small>{html.escape(y["sub"])}</small></span><span class="yts">{html.escape(y["button"])}</span></a></div>',
+           END]
     below = []
     if rows:
         below = [START, f'<section class="rec"><div class="rech"><img class="dj" src="custom/dj.jpg" alt="DJ Gorgai"><div><h2>{html.escape(cfg["picks_title"])}</h2>'
